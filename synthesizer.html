@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grounded Knowledge Synthesizer</title>
+    <meta name="description" content="A powerful tool for synthesizing information from multiple grounded sources into coherent knowledge.">
+    
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root {
+            --color-primary: #1e40af;
+            --color-secondary: #059669;
+            --color-text: #1f2937;
+            --color-text-light: #4b5563;
+            --color-background: #ffffff;
+            --color-surface: #f3f4f6;
+            --color-border: #d1d5db;
+            --color-success: #10b981;
+            --color-error: #ef4444;
+            --color-warning: #f59e0b;
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 16px;
+            --spacing-lg: 24px;
+            --spacing-xl: 32px;
+        }
+
+        .dark-mode {
+            --color-primary: #60a5fa;
+            --color-secondary: #34d399;
+            --color-text: #f3f4f6;
+            --color-text-light: #9ca3af;
+            --color-background: #111827;
+            --color-surface: #1f2937;
+            --color-border: #374151;
+        }
+
+        body.dark-mode {
+            @apply bg-gray-900 text-gray-100;
+        }
+
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 3px;
+        }
+
+        .dark-mode .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #4b5563;
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-900 transition-colors duration-300">
+    <!-- Header -->
+    <header id="app-header" class="border-b border-gray-200 bg-gray-50 py-4 shadow-sm dark-mode:bg-gray-800 dark-mode:border-gray-700">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <a href="#" class="flex items-center text-xl font-bold text-blue-700 hover:text-emerald-600 transition">
+                <i data-lucide="brain-circuit" class="w-6 h-6 mr-2"></i>
+                KnowledgeSynthesizer
+            </a>
+            
+            <nav id="main-nav" class="hidden md:flex space-x-6">
+                <a href="#input-section" class="text-gray-600 hover:text-blue-700 font-medium transition">Input Sources</a>
+                <a href="#synthesis-results" class="text-gray-600 hover:text-blue-700 font-medium transition">Results</a>
+                <a href="#history-log" class="text-gray-600 hover:text-blue-700 font-medium transition">History</a>
+                <a href="#settings-modal" class="text-gray-600 hover:text-blue-700 font-medium transition modal-trigger" data-target="settings-modal">Settings</a>
+            </nav>
+
+            <div class="flex items-center space-x-4">
+                <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-200 transition">
+                    <i data-lucide="moon" class="w-5 h-5"></i>
+                </button>
+                <button id="mobile-menu-button" class="p-2 rounded-full md:hidden hover:bg-gray-200 transition">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div id="mobile-menu-overlay" class="fixed inset-0 bg-white z-40 hidden md:hidden flex flex-col p-4 space-y-4">
+        <button id="close-mobile-menu" class="self-end p-2">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <a href="#input-section" class="mobile-nav-link text-gray-600 hover:text-blue-700">Input Sources</a>
+        <a href="#synthesis-results" class="mobile-nav-link text-gray-600 hover:text-blue-700">Results</a>
+        <a href="#history-log" class="mobile-nav-link text-gray-600 hover:text-blue-700">History</a>
+        <a href="#settings-modal" class="mobile-nav-link modal-trigger text-gray-600 hover:text-blue-700" data-target="settings-modal">Settings</a>
+    </div>
+
+    <!-- Main Content -->
+    <main id="app-main-content" class="container mx-auto px-4 py-8">
+        
+        <!-- Welcome Banner -->
+        <section id="welcome-banner" class="p-4 mb-8 bg-blue-50 border border-blue-200 rounded-lg shadow-sm flex justify-between items-start">
+            <div>
+                <h1 class="text-2xl font-semibold text-blue-700 mb-1">Welcome to the Synthesizer!</h1>
+                <p class="text-gray-600">Start by inputting your source data below and hit 'Synthesize' to generate grounded knowledge.</p>
+            </div>
+            <button id="dismiss-welcome-banner" class="p-1 rounded-full text-blue-700 hover:bg-blue-100 transition flex-shrink-0">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </section>
+
+        <!-- Input Section -->
+        <section id="input-section" class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+            
+            <!-- Left Column: Input & Parameters -->
+            <div id="source-input-area" class="lg:col-span-2">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i data-lucide="box-select" class="w-5 h-5 mr-2 text-emerald-600"></i>
+                    Source Data Input
+                </h2>
+                
+                <!-- Tabs -->
+                <div class="flex border-b border-gray-300 mb-4">
+                    <button data-tab="url-input" class="tab-button active px-4 py-2 border-b-2 border-blue-700 text-blue-700 font-medium text-sm transition">URLs</button>
+                    <button data-tab="text-input" class="tab-button px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900 text-sm transition">Raw Text</button>
+                    <button data-tab="file-upload" class="tab-button px-4 py-2 border-b-2 border-transparent text-gray-600 hover:text-gray-900 text-sm transition">Upload File</button>
+                </div>
+                
+                <!-- URL Input Tab -->
+                <div id="url-input-tab" class="tab-content active">
+                    <textarea id="url-list-input" rows="10" placeholder="Enter one URL per line (e.g., https://example.com/article1)" class="w-full p-3 border border-gray-300 rounded-lg focus:border-blue-700 focus:ring-1 focus:ring-blue-700 transition"></textarea>
+                    <div class="flex items-center space-x-4 mt-2">
+                        <button id="add-urls-button" class="bg-blue-700 text-white px-4 py-2 rounded-lg hover:bg-blue-800 transition flex items-center">
+                            <i data-lucide="link" class="w-4 h-4 mr-1"></i>
+                            Add URLs to Queue
+                        </button>
+                        <p id="url-input-status" class="text-sm text-gray-600"></p>
+                    </div>
+                </div>
+
+                <!-- Text Input Tab -->
+                <div id="text-input-tab" class="tab-content hidden">
+                    <textarea id="raw-text-input" rows="10" placeholder="Paste your raw text or document content here..." class="w-full p-3 border border-gray-300 rounded-lg focus:border-blue-700 focus:ring-1 focus:ring-blue-700 transition"></textarea>
+                    <div class="flex items-center space-x-4 mt-2">
+                        <button id="add-text-button" class="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition flex items-center">
+                            <i data-lucide="type" class="w-4 h-4 mr-1"></i>
+                            Add Text to Queue
+                        </button>
+                        <p id="text-input-status" class="text-sm text-gray-600"></p>
+                    </div>
+                </div>
+
+                <!-- File Upload Tab -->
+                <div id="file-upload-tab" class="tab-content hidden">
+                    <div id="dropzone" class="border-2 border-dashed border-gray-300 p-8 rounded-lg text-center cursor-pointer hover:border-blue-700 transition bg-white">
+                        <input type="file" id="file-input" multiple accept=".pdf,.txt,.docx,.json" class="hidden">
+                        <i data-lucide="cloud-upload" class="w-8 h-8 mx-auto text-gray-600 mb-2"></i>
+                        <p class="text-gray-600">Drag & drop files here, or <span class="text-blue-700 font-medium">click to browse</span></p>
+                        <p class="text-xs text-gray-500 mt-1">Supported: PDF, TXT, DOCX, JSON (Max 5 files)</p>
+                    </div>
+                    <div class="flex items-center space-x-4 mt-4">
+                        <button id="process-files-button" class="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition flex items-center disabled:opacity-50" disabled>
+                            <i data-lucide="file-text" class="w-4 h-4 mr-1"></i>
+                            Process Files
+                        </button>
+                        <p id="file-input-status" class="text-sm text-gray-600"></p>
+                    </div>
+                </div>
+                
+                <!-- Synthesis Parameters -->
+                <div class="mt-8 p-6 bg-gray-50 border border-gray-300 rounded-lg shadow-sm">
+                    <h3 class="text-lg font-semibold mb-4">Synthesis Parameters</h3>
+                    
+                    <div class="mb-4">
+                        <label for="output-format" class="block text-sm font-medium mb-1">Output Format:</label>
+                        <select id="output-format" class="w-full p-2 border border-gray-300 rounded-lg focus:border-blue-700">
+                            <option value="summary">Concise Summary (Default)</option>
+                            <option value="report">Detailed Report</option>
+                            <option value="qna">Q&A Format</option>
+                            <option value="comparison">Comparative Analysis</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="synthesis-focus" class="block text-sm font-medium mb-1">Synthesis Focus (Keywords):</label>
+                        <input type="text" id="synthesis-focus" placeholder="e.g., 'impact, risks, future'" class="w-full p-2 border border-gray-300 rounded-lg focus:border-blue-700">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="verbosity-slider" class="block text-sm font-medium mb-2 flex justify-between items-center">
+                            <span>Verbosity: <span id="verbosity-value" class="font-bold text-blue-700">Medium</span></span>
+                        </label>
+                        <input type="range" id="verbosity-slider" min="1" max="5" value="3" class="w-full">
+                    </div>
+
+                    <button id="start-synthesis-button" class="w-full bg-blue-700 text-white py-3 rounded-lg text-lg font-semibold hover:bg-blue-800 transition disabled:opacity-50" disabled>
+                        <i data-lucide="zap" class="w-5 h-5 mr-2 inline"></i>
+                        Start Synthesis
+                    </button>
+                    <p id="synthesis-error-message" class="text-red-600 text-center mt-2 hidden">Error: Please add at least one valid source.</p>
+                </div>
+            </div>
+            
+            <!-- Right Column: Queue & Log -->
+            <div id="source-queue-area" class="lg:col-span-1">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i data-lucide="clipboard-list" class="w-5 h-5 mr-2 text-blue-700"></i>
+                    Source Queue (<span id="queue-count">0</span>)
+                </h2>
+                
+                <div id="source-queue-list" class="space-y-3 p-4 bg-gray-50 border border-gray-300 rounded-lg h-96 overflow-y-auto custom-scrollbar">
+                    <div id="queue-empty-state" class="text-center p-8 text-gray-500 italic">
+                        <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2"></i>
+                        <p>Your source queue is empty.</p>
+                    </div>
+                    
+                    <!-- Hidden Template for Queue Items -->
+                    <div id="queue-item-template" class="source-queue-item hidden p-3 border border-gray-300 rounded-lg bg-white flex justify-between items-center hover:border-blue-700 transition" data-source-id="0">
+                        <div class="flex items-center overflow-hidden">
+                            <i data-lucide="file-text" class="w-4 h-4 mr-2 text-gray-600 flex-shrink-0 source-icon"></i>
+                            <span class="text-sm truncate source-title">Source Title</span>
+                        </div>
+                        <button class="remove-source-button p-1 rounded-full hover:bg-red-100 transition ml-2">
+                            <i data-lucide="trash-2" class="w-4 h-4 text-red-600"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-4 flex justify-between items-center">
+                    <button id="clear-queue-button" class="bg-gray-300 text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-400 transition flex items-center disabled:opacity-50 text-sm" disabled>
+                        <i data-lucide="delete" class="w-4 h-4 mr-1"></i>
+                        Clear All
+                    </button>
+                    <span id="total-tokens-estimate" class="text-sm text-gray-600">Est. Tokens: 0</span>
+                </div>
+                
+                <!-- Activity Log -->
+                <div class="mt-6 p-4 bg-gray-50 border border-gray-300 rounded-lg shadow-sm">
+                    <h3 class="text-sm font-semibold mb-2 flex items-center">
+                        <i data-lucide="activity" class="w-4 h-4 mr-1 text-blue-700"></i>
+                        Activity Log
+                    </h3>
+                    <div id="processing-log" class="text-xs space-y-1 h-32 overflow-y-auto custom-scrollbar text-gray-600">
+                        <p class="log-entry">Synthesizer initialized and ready.</p>
+                    </div>
+                    
+                    <div id="synthesis-status-box" class="mt-3 p-2 border border-yellow-400 bg-yellow-50 rounded-lg text-sm text-yellow-800 flex items-center justify-center hidden">
+                        <i data-lucide="loader-2" class="w-4 h-4 mr-2 animate-spin"></i>
+                        <span id="synthesis-status-text">Processing...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="synthesis-results" class="py-8">
+            <h2 class="text-2xl font-bold mb-6 flex items-center">
+                <i data-lucide="lightbulb" class="w-6 h-6 mr-2 text-blue-700"></i>
+                Synthesis Results
+            </h2>
+            
+            <div class="flex flex-wrap gap-4 justify-between items-center mb-6 p-4 bg-gray-50 border border-gray-300 rounded-lg shadow-sm">
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm font-medium text-gray-600">Result ID: <span id="current-result-id" class="font-bold text-gray-900">SK-20251020-001</span></span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">Synthesized On: <span id="synthesis-timestamp">—</span></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Gist Display -->
+                <div class="lg:col-span-2">
+                    <div class="p-6 bg-white border border-gray-300 rounded-lg shadow-lg">
+                        <h3 class="text-xl font-semibold mb-3 border-b pb-2 border-gray-300 flex items-center">
+                            <i data-lucide="pen-tool" class="w-5 h-5 mr-2 text-emerald-600"></i>
+                            Grounded Knowledge Synthesis
+                        </h3>
+                        
+                        <div id="knowledge-gist-content" class="text-gray-900 space-y-4 prose prose-sm max-w-none">
+                            <p class="italic text-gray-500">The synthesis engine is ready. Generated knowledge will appear here after synthesis.</p>
+                        </div>
+                        
+                        <div class="mt-6 pt-4 border-t border-gray-300 flex justify-between items-center">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-sm font-medium text-gray-600">Synthesis Quality:</span>
+                                <div id="quality-rating" class="flex space-x-1">
+                                    <button class="rating-star" data-rating="1"><i data-lucide="star" class="w-5 h-5 text-gray-400 hover:text-yellow-500 transition"></i></button>
+                                    <button class="rating-star" data-rating="2"><i data-lucide="star" class="w-5 h-5 text-gray-400 hover:text-yellow-500 transition"></i></button>
+                                    <button class="rating-star" data-rating="3"><i data-lucide="star" class="w-5 h-5 text-gray-400 hover:text-yellow-500 transition"></i></button>
+                                    <button class="rating-star" data-rating="4"><i data-lucide="star" class="w-5 h-5 text-gray-400 hover:text-yellow-500 transition"></i></button>
+                                    <button class="rating-star" data-rating="5"><i data-lucide="star" class="w-5 h-5 text-gray-400 hover:text-yellow-500 transition"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Traceability Panel -->
+                <div class="lg:col-span-1">
+                    <div class="sticky top-4 p-4 bg-gray-50 border border-gray-300 rounded-lg shadow-md">
+                        <h3 class="text-lg font-semibold mb-4 border-b pb-2 border-gray-300 flex items-center">
+                            <i data-lucide="link" class="w-5 h-5 mr-2 text-blue-700"></i>
+                            Source Traceability
+                        </h3>
+                        
+                        <p class="text-sm text-gray-600 mb-3">Click on a source to filter citations.</p>
+                        
+                        <div id="source-traceability-list" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar">
+                            <!-- Hidden Template for Source Trace Cards -->
+                            <div id="source-card-template" class="source-trace-card hidden p-3 border border-gray-300 rounded-lg hover:border-blue-700 cursor-pointer transition" data-source-id="0">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center overflow-hidden">
+                                        <i data-lucide="file-text" class="w-4 h-4 mr-2 text-gray-600 flex-shrink-0 source-icon"></i>
+                                        <span class="text-sm truncate font-medium source-title">Source</span>
+                                    </div>
+                                    <span class="text-xs text-gray-600 citation-count">(0 cites)</span>
+                                </div>
+                            </div>
+                            
+                            <p class="text-sm text-gray-500 text-center py-4">No sources in synthesis.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Chat Section -->
+        <section id="knowledge-interrogation" class="py-8 border-t border-gray-300 mt-8">
+            <h2 class="text-2xl font-bold mb-6 flex items-center">
+                <i data-lucide="message-square" class="w-6 h-6 mr-2 text-emerald-600"></i>
+                Interrogate the Knowledge
+            </h2>
+            <p class="text-gray-600 mb-6">Ask follow-up questions about the synthesized content.</p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2">
+                    <div id="chat-history" class="p-4 bg-gray-50 border border-gray-300 rounded-lg h-96 overflow-y-auto space-y-4 custom-scrollbar">
+                        <div id="chat-empty-state" class="text-center p-8 text-gray-500 italic">
+                            <i data-lucide="help-circle" class="w-8 h-8 mx-auto mb-2"></i>
+                            <p>No conversation yet. Ask a question to begin.</p>
+                        </div>
+                    </div>
+                
+                    <form id="chat-input-form" class="mt-4 flex space-x-2">
+                        <textarea id="chat-input-textarea" rows="2" placeholder="Ask a follow-up question..." class="flex-grow p-3 border border-gray-300 rounded-lg focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition resize-none"></textarea>
+                        <button type="submit" id="send-chat-button" class="bg-emerald-600 text-white px-6 py-3 rounded-lg hover:bg-emerald-700 transition flex-shrink-0 flex items-center justify-center">
+                            <i data-lucide="send" class="w-5 h-5"></i>
+                        </button>
+                    </form>
+                    <p id="chat-error-message" class="text-red-600 text-sm mt-2 hidden">Please enter a question.</p>
+                </div>
+
+                <div class="lg:col-span-1">
+                    <div class="sticky top-4 p-4 bg-gray-50 border border-gray-300 rounded-lg shadow-md">
+                        <h3 class="text-lg font-semibold mb-3 border-b pb-2 border-gray-300 flex items-center">
+                            <i data-lucide="zap" class="w-5 h-5 mr-2 text-yellow-600"></i>
+                            Quick Prompts
+                        </h3>
+                        <p class="text-sm text-gray-600 mb-4">Click to send a suggested question.</p>
+                        <div id="quick-prompts-list" class="space-y-3">
+                            <button class="quick-prompt-button w-full text-left p-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition text-sm">Summarize key findings</button>
+                            <button class="quick-prompt-button w-full text-left p-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition text-sm">What are the contradictions?</button>
+                            <button class="quick-prompt-button w-full text-left p-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition text-sm">Identify knowledge gaps</button>
+                            <button class="quick-prompt-button w-full text-left p-3 border border-gray-300 rounded-lg hover:bg-gray-100 transition text-sm">Propose next steps</button>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t border-gray-300">
+                            <h3 class="text-sm font-semibold mb-2 flex items-center">
+                                <i data-lucide="info" class="w-4 h-4 mr-1 text-blue-700"></i>
+                                Interrogation Status
+                            </h3>
+                            <p id="interrogation-limit-status" class="text-xs text-gray-600">Ready for questions</p>
+                            <button id="reset-conversation-button" class="btn btn-secondary btn-sm w-full mt-2 bg-gray-300 text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-400 transition text-sm">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4 mr-1 inline"></i>
+                                Reset Conversation
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- History Section -->
+        <section id="history-log" class="py-8 border-t border-gray-300 mt-8">
+            <h2 class="text-2xl font-bold mb-6 flex items-center">
+                <i data-lucide="history" class="w-6 h-6 mr-2 text-blue-700"></i>
+                Synthesis History
+            </h2>
+            
+            <div class="p-6 bg-gray-50 border border-gray-300 rounded-lg shadow-md">
+                <div class="mb-4 flex flex-col sm:flex-row gap-4">
+                    <input type="text" id="history-search" placeholder="Search by result ID or keyword..." class="flex-1 p-2 border border-gray-300 rounded-lg">
+                    <select id="history-sort" class="p-2 border border-gray-300 rounded-lg text-sm">
+                        <option value="date-desc">Newest First</option>
+                        <option value="date-asc">Oldest First</option>
+                        <option value="quality-desc">Highest Quality</option>
+                    </select>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-gray-300">
+                                <th class="px-4 py-2 text-left text-gray-700 font-semibold">ID</th>
+                                <th class="px-4 py-2 text-left text-gray-700 font-semibold">Date</th>
+                                <th class="px-4 py-2 text-left text-gray-700 font-semibold">Focus</th>
+                                <th class="px-4 py-2 text-center text-gray-700 font-semibold">Sources</th>
+                                <th class="px-4 py-2 text-center text-gray-700 font-semibold">Quality</th>
+                                <th class="px-4 py-2 text-center text-gray-700 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <!-- Hidden Template for History Rows -->
+                            <tr id="history-row-template" class="hidden border-b border-gray-200 hover:bg-gray-100 transition" data-result-id="0">
+                                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-blue-700 result-id-cell">SK-000</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900 date-cell">Jan 01, 2024</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900 focus-cell truncate max-w-xs">Focus</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-center text-gray-900 sources-cell">3</td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-center text-gray-900 quality-cell">
+                                    <span class="inline-flex items-center text-yellow-500 text-xs">
+                                        <i data-lucide="star" class="w-4 h-4 fill-yellow-500"></i>
+                                        (0/5)
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap text-sm text-center space-x-2">
+                                    <button class="view-history-button bg-blue-600 text-white px-2 py-1 rounded text-xs hover:bg-blue-700">View</button>
+                                    <button class="delete-history-button bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700">Delete</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex justify-between items-center mt-6">
+                    <button id="prev-history-page" class="bg-gray-300 text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-400 transition text-sm disabled:opacity-50" disabled>
+                        <i data-lucide="arrow-left" class="w-4 h-4 mr-1 inline"></i>
+                        Previous
+                    </button>
+                    <span id="history-page-info" class="text-sm text-gray-600">Page 1 of 1</span>
+                    <button id="next-history-page" class="bg-gray-300 text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-400 transition text-sm disabled:opacity-50" disabled>
+                        Next
+                        <i data-lucide="arrow-right" class="w-4 h-4 ml-1 inline"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer id="app-footer" class="border-t border-gray-300 py-8 mt-12 bg-gray-50">
+        <div class="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center text-sm text-gray-600">
+            <p>&copy; 2025 Grounded Knowledge Synthesizer. All rights reserved.</p>
+            <div class="flex space-x-6 mt-4 md:mt-0">
+                <a href="#" class="hover:text-blue-700">About</a>
+                <a href="#" class="hover:text-blue-700">Privacy</a>
+                <a href="#" class="hover:text-blue-700 flex items-center">
+                    <i data-lucide="github" class="w-4 h-4 mr-1"></i>
+                    GitHub
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/60 hidden z-50 flex justify-center items-center overflow-y-auto">
+        <div class="bg-white rounded-lg p-8 w-full max-w-md my-8">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-xl font-bold flex items-center">
+                    <i data-lucide="settings" class="w-6 h-6 mr-2 text-blue-700"></i>
+                    Settings
+                </h3>
+                <button class="close-modal-button p-1 rounded-full hover:bg-gray-200 transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div class="flex border-b border-gray-300 mb-4">
+                <button data-tab="general-settings" class="settings-tab-button active px-4 py-2 border-b-2 border-blue-700 text-blue-700 font-medium text-sm">General</button>
+                <button data-tab="api-keys-settings" class="settings-tab-button px-4 py-2 border-b-2 border-transparent text-gray-600 text-sm">API Keys</button>
+                <button data-tab="model-config-settings" class="settings-tab-button px-4 py-2 border-b-2 border-transparent text-gray-600 text-sm">Model Config</button>
+            </div>
+
+            <!-- General Settings Tab -->
+            <div id="general-settings-tab" class="tab-content active space-y-4">
+                <div class="p-3 bg-gray-50 border border-gray-300 rounded-lg">
+                    <h4 class="font-semibold mb-2">Theme</h4>
+                    <div class="flex flex-col space-y-2">
+                        <label class="flex items-center cursor-pointer">
+                            <input type="radio" name="app-theme" value="auto" checked class="w-4 h-4">
+                            <span class="ml-2 text-sm">System Default</span>
+                        </label>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="radio" name="app-theme" value="light" class="w-4 h-4">
+                            <span class="ml-2 text-sm">Light Mode</span>
+                        </label>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="radio" name="app-theme" value="dark" class="w-4 h-4">
+                            <span class="ml-2 text-sm">Dark Mode</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-gray-50 border border-gray-300 rounded-lg">
+                    <h4 class="font-semibold mb-2">Auto-Save History</h4>
+                    <label class="flex items-center cursor-pointer">
+                        <input type="checkbox" id="auto-save-history" checked class="w-4 h-4">
+                        <span class="ml-2 text-sm">Automatically save synthesis results</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- API Keys Tab -->
+            <div id="api-keys-settings-tab" class="tab-content hidden space-y-4">
+                <p class="text-sm text-yellow-700 p-3 border border-yellow-400 bg-yellow-50 rounded-lg">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 inline mr-2"></i>
+                    API keys stored locally in browser. Never sent to our servers.
+                </p>
+
+                <div>
+                    <label for="openai-api-key" class="block text-sm font-medium mb-1">OpenAI API Key</label>
+                    <input type="password" id="openai-api-key" placeholder="sk-..." class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+
+                <div>
+                    <label for="google-gemini-api-key" class="block text-sm font-medium mb-1">Google Gemini API Key</label>
+                    <input type="password" id="google-gemini-api-key" placeholder="AIza..." class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+
+                <div>
+                    <label for="cohere-api-key" class="block text-sm font-medium mb-1">Cohere API Key</label>
+                    <input type="password" id="cohere-api-key" placeholder="cohere-..." class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+            </div>
+
+            <!-- Model Config Tab -->
+            <div id="model-config-settings-tab" class="tab-content hidden space-y-4">
+                <div class="p-3 bg-gray-50 border border-gray-300 rounded-lg">
+                    <label for="primary-synthesis-model" class="block text-sm font-medium mb-1">Primary Model</label>
+                    <select id="primary-synthesis-model" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                        <option value="gemini-pro">Gemini Pro</option>
+                        <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                        <option value="cohere-command-r">Cohere Command R</option>
+                    </select>
+                </div>
+
+                <div class="p-3 bg-gray-50 border border-gray-300 rounded-lg">
+                    <label for="model-temperature" class="block text-sm font-medium mb-2">Temperature (Creativity)</label>
+                    <input type="range" id="model-temperature" min="0.0" max="1.0" step="0.1" value="0.7" class="w-full">
+                    <p class="text-xs text-gray-600 mt-1">0 = Factual, 1 = Creative</p>
+                </div>
+
+                <div class="p-3 bg-gray-50 border border-gray-300 rounded-lg">
+                    <label for="max-tokens" class="block text-sm font-medium mb-1">Max Output Tokens</label>
+                    <input type="number" id="max-tokens" min="512" max="8192" value="2048" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+            </div>
+
+            <button id="save-settings-button" class="w-full bg-blue-700 text-white py-2 rounded-lg mt-6 hover:bg-blue-800 transition font-medium">
+                <i data-lucide="check" class="w-4 h-4 mr-1 inline"></i>
+                Save Settings
+            </button>
+        </div>
+    </div>
+
+    <!-- External Script -->
+    <script src="src/script.js" defer></script>
+
+    <!-- Initialize Lucide Icons -->
+    <script>
+        function initLucide() {
+            if (window.lucide) {
+                lucide.createIcons();
+            } else {
+                setTimeout(initLucide, 100);
+            }
+        }
+        initLucide();
+
+        // Basic modal and theme toggle for accessibility (JS handles the rest)
+        document.querySelectorAll('.modal-trigger').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const modal = document.getElementById(btn.dataset.target);
+                if (modal) modal.classList.remove('hidden');
+            });
+        });
+
+        document.querySelectorAll('.close-modal-button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.closest('.fixed').classList.add('hidden');
+            });
+        });
+
+        document.getElementById('dismiss-welcome-banner').addEventListener('click', (e) => {
+            e.target.closest('section').classList.add('hidden');
+        });
+
+        document.getElementById('mobile-menu-button').addEventListener('click', () => {
+            document.getElementById('mobile-menu-overlay').classList.remove('hidden');
+        });
+
+        document.getElementById('close-mobile-menu').addEventListener('click', () => {
+            document.getElementById('mobile-menu-overlay').classList.add('hidden');
+        });
+
+        // Tab switching for settings and input sections
+        document.querySelectorAll('.tab-button, .settings-tab-button').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const tabName = e.target.dataset.tab;
+                if (!tabName) return;
+
+                // Remove active state from all buttons in this group
+                btn.parentElement.querySelectorAll('button').forEach(b => {
+                    b.classList.remove('active', 'border-b-2', 'border-blue-700', 'text-blue-700');
+                    b.classList.add('border-b-2', 'border-transparent', 'text-gray-600');
+                });
+
+                // Add active state to clicked button
+                e.target.classList.add('active', 'border-b-2', 'border-blue-700', 'text-blue-700');
+                e.target.classList.remove('border-transparent', 'text-gray-600');
+
+                // Show/hide tab content
+                const parent = btn.closest('[id$="-tab"]') ? btn.closest('div').parentElement : btn.closest('div').parentElement;
+                if (parent) {
+                    parent.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+                    const activeTab = parent.querySelector(`#${tabName}-tab`);
+                    if (activeTab) activeTab.classList.remove('hidden');
+                }
+            });
+        });
+
+        // Load theme preference
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+</body>
+</html>

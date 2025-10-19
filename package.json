@@ -1,0 +1,29 @@
+{
+  "name": "grounded-knowledge-synthesizer",
+  "version": "1.0.0",
+  "description": "A client-side application for synthesizing grounded knowledge from various data sources (URLs, Text, Files) using Large Language Models.",
+  "main": "src/script.js",
+  "scripts": {
+    "start": "npx live-server . --port=3000 --entry-file=synthesizer.html",
+    "test": "echo \"Error: no test specified yet\" && exit 1",
+    "format": "prettier --write .",
+    "lint": "eslint src/script.js"
+  },
+  "keywords": [
+    "llm",
+    "rag",
+    "javascript",
+    "vanilla-js",
+    "knowledge-synthesis"
+  ],
+  "author": "Coding Partner",
+  "license": "ISC",
+  "dependencies": {
+    "lucide": "^0.307.0"
+  },
+  "devDependencies": {
+    "eslint": "^8.56.0",
+    "live-server": "^1.2.2",
+    "prettier": "^3.1.1"
+  }
+}
